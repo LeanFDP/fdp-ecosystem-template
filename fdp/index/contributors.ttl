@@ -9,7 +9,7 @@
 # Do not edit by hand; it is rewritten on every deploy.
 
 <https://raw.githubusercontent.com/LeanFDP/fdp-ecosystem-template/main/fdp/index/>
-    dcterms:contributor :contributor-andrawaag .
+    dcterms:contributor :contributor-andrawaag , :contributor-markwilkinson .
 
 <https://raw.githubusercontent.com/LeanFDP/fdp-ecosystem-template/main/fdp/wikidata-fdp/catalog.ttl#catalog>
     dcterms:creator :contributor-andrawaag .
@@ -24,3 +24,14 @@
     foaf:depiction <https://avatars.githubusercontent.com/u/770306?v=4> .
 
 <https://github.com/andrawaag> a foaf:OnlineAccount ; foaf:accountServiceHomepage <https://github.com> ; foaf:accountName "andrawaag" .
+
+:contributor-markwilkinson
+    a foaf:Person, prov:Agent ;
+    foaf:name "Mark D. Wilkinson" ;
+    foaf:nick "markwilkinson" ;
+    foaf:account <https://github.com/markwilkinson> ;
+    owl:sameAs <http://www.wikidata.org/entity/Q37392357> ;
+    owl:sameAs <https://orcid.org/0000-0001-6960-357X> ;
+    foaf:depiction <https://avatars.githubusercontent.com/u/986414?v=4> .
+
+<https://github.com/markwilkinson> a foaf:OnlineAccount ; foaf:accountServiceHomepage <https://github.com> ; foaf:accountName "markwilkinson" .
