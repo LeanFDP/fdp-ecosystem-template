@@ -28,12 +28,12 @@ from rdflib import Graph, Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDFS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fdpconfig import BASE_IRI, INDEX_FOLDER, ROOT  # noqa: E402
+from fdpconfig import BASE_IRI, INDEX_FOLDER, ROOT, index_root  # noqa: E402
 
 FDP = Namespace("https://w3id.org/fdp/fdp-o#")
 FDP_DIR = ROOT / "fdp"
 INDEX = FDP_DIR / INDEX_FOLDER / "catalog.ttl"
-ROOT_IRI = URIRef(f"{BASE_IRI}{INDEX_FOLDER}/")
+ROOT_IRI = index_root()
 VOCAB_DOC = f"{BASE_IRI}vocab/access-methods.ttl"
 
 # Strings, comments and IRIs are matched first, so a term is only replaced where it is a term.

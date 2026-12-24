@@ -7,15 +7,16 @@
 @prefix r3d:     <http://www.re3data.org/schema/3-0#> .
 @prefix ldp:     <http://www.w3.org/ns/ldp#> .
 @prefix pim:     <http://www.w3.org/2000/10/swap/pim/doc#> .
-@prefix :        <https://raw.githubusercontent.com/LeanFDP/fdp-ecosystem-template/main/fdp/index/> .
+@prefix :        <https://raw.githubusercontent.com/LeanFDP/fdp-ecosystem-template/main/fdp/index/catalog.ttl#> .
 
-<https://raw.githubusercontent.com/LeanFDP/fdp-ecosystem-template/main/fdp/index/>
+# This FDP is a hash IRI in this document, like every catalog, so it dereferences to this Turtle.
+:fdp
     a fdp:MetadataService, r3d:Repository ;
     dcterms:title "FDP Ecosystem Template — index"@en ;
     dcterms:description "Index of this FAIR Data Point. Each sub-catalog describes one resource and lists every way to obtain it: native portal and APIs, bulk files, cloud buckets and copies in aggregators."@en ;
     dcterms:publisher :publisher-curator ;
     # Both addresses identify this FDP: the canonical IRI and the website that serves it (with text/turtle).
-    dcterms:identifier "https://raw.githubusercontent.com/LeanFDP/fdp-ecosystem-template/main/fdp/index/" ,
+    dcterms:identifier "https://raw.githubusercontent.com/LeanFDP/fdp-ecosystem-template/main/fdp/index/catalog.ttl#fdp" ,
         "https://fdp.semscape.org/fdp-ecosystem-template/" ;
     dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ;
     dcat:landingPage <https://fdp.semscape.org/fdp-ecosystem-template/> ;

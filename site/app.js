@@ -112,7 +112,8 @@ async function init() {
 
   // Canonical IRI of the index file, e.g. <baseIri><indexFolder>/catalog.ttl. Locally, everything under
   // the canonical base is served from this site's fdp/ folder, whatever the base (GitHub raw, w3id, …).
-  const canonicalIndex = root.endsWith('/') ? root + 'catalog.ttl' : root;
+  // The root is a hash IRI in the index file (catalog.ttl#fdp) or, in older FDPs, the folder.
+  const canonicalIndex = root.endsWith('/') ? root + 'catalog.ttl' : root.split('#')[0];
   const localBase = INDEX_IS_LOCAL && canonicalIndex.endsWith(INDEX.replace(/^fdp\//, ''))
     ? canonicalIndex.slice(0, -INDEX.replace(/^fdp\//, '').length) : null;
   if (localBase) {

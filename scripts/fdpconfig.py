@@ -20,6 +20,18 @@ NAME = CONFIG["name"]
 REPOSITORY = CONFIG["repository"]
 
 
+def index_root():
+    """The IRI of this FDP: the subject of fdp:hasCatalog in the index file.
+
+    New FDPs name it with a hash IRI in that file (<baseIri><indexFolder>/catalog.ttl#fdp), so it
+    dereferences to the Turtle that describes it, like every catalog (catalog.ttl#catalog). Older
+    FDPs name it after the folder (<baseIri><indexFolder>/); that is still the fallback."""
+    from rdflib import Graph, URIRef  # imported here: shell callers of `get` need no rdflib
+    g = Graph().parse(INDEX_FILE, format="turtle")
+    roots = sorted({str(s) for s in g.subjects(URIRef("https://w3id.org/fdp/fdp-o#hasCatalog"), None)})
+    return URIRef(roots[0] if roots else f"{BASE_IRI}{INDEX_FOLDER}/")
+
+
 def get(path, default=None):
     node = CONFIG
     for part in path.split("."):

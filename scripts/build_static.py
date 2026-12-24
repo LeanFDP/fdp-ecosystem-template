@@ -24,7 +24,7 @@ from rdflib import Graph, Namespace, URIRef
 from rdflib.namespace import DCAT, DCTERMS, FOAF, RDF, RDFS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fdpconfig import BASE_IRI, CONFIG, INDEX_FOLDER, ROOT, SITE_URL  # noqa: E402
+from fdpconfig import BASE_IRI, CONFIG, INDEX_FOLDER, ROOT, SITE_URL, index_root  # noqa: E402
 FDP = Namespace("https://w3id.org/fdp/fdp-o#")
 SKOS = Namespace("http://www.w3.org/2004/02/skos/core#")
 IANA = "https://www.iana.org/assignments/media-types/"
@@ -114,7 +114,7 @@ def main():
     for f in sorted((ROOT / "fdp").glob("**/*.ttl")):
         g.parse(f, format="turtle")
 
-    root = URIRef(f"{BASE_IRI}{INDEX_FOLDER}/")
+    root = index_root()
     index_file = public + f"fdp/{INDEX_FOLDER}/catalog.ttl"
     label = lambda t: text(g, t, SKOS.prefLabel) or str(t).rsplit("#", 1)[-1]
 
