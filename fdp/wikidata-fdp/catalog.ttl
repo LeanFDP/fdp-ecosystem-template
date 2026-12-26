@@ -10,6 +10,7 @@
 
 <https://raw.githubusercontent.com/LeanFDP/fdp-ecosystem-template/main/fdp/wikidata-fdp/>
     a fdp:MetadataService, r3d:Repository ;
+    <http://www.w3.org/2000/10/swap/pim/doc#persistencePolicy> <https://github.com/LeanFDP/fdp-ecosystem-template/blob/main/PERSISTENCE.md> ;
     dcterms:title "Wikidata — example source (replace or remove) FAIR Data Point — FDP Ecosystem Template"@en ;
     dcterms:publisher :publisher-source ;
     dcterms:modified "2026-10-08"^^xsd:date ;
