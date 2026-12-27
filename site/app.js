@@ -100,6 +100,9 @@ const iris = (s, p) => objects(s, p).filter(o => o.termType === 'NamedNode').map
   .sort((a, b) => (order.has(a) ? order.get(a) : 1e9) - (order.has(b) ? order.get(b) : 1e9));
 const hasType = (s, t) => store.has(namedNode(s), namedNode(NS.rdf + 'type'), namedNode(t));
 const value = (s, p) => lit(s, p) || iri(s, p);
+// dcat:keyword (literals) and dcat:theme (IRIs) of a resource, for search and for showing a few.
+const tagsOf = s => ({ keywords: [...new Set(objects(s, NS.dcat + 'keyword').filter(o => o.termType === 'Literal').map(o => o.value))],
+                       themes: iris(s, NS.dcat + 'theme') });
 
 async function init() {
   const indexIri = INDEX_IS_LOCAL ? new URL(INDEX, location.href).href : INDEX;
@@ -186,6 +189,7 @@ function buildDataset(ds) {
     modified: lit(ds, NS.dct + 'modified') || (lit(ds, NS.fdp + 'metadataModified') || '').slice(0, 10) || null,
     identifier: value(ds, NS.dct + 'identifier'), landingPage: iri(ds, NS.dcat + 'landingPage'),
     license: iri(ds, NS.dct + 'license'), derivedFrom: iris(ds, NS.prov + 'wasDerivedFrom'),
+    ...tagsOf(ds),
     distributions: iris(ds, NS.dcat + 'distribution').map(buildDistribution),
   };
 }
@@ -202,12 +206,12 @@ function buildDistribution(d) {
     format: format && format.startsWith(EU_FILE_TYPE) ? format.slice(EU_FILE_TYPE.length) : format,
     accessURL: iri(d, NS.dcat + 'accessURL'), downloadURL: iri(d, NS.dcat + 'downloadURL'),
     license: iri(d, NS.dct + 'license'), identifier: value(d, NS.dct + 'identifier'),
-    derivedFrom: iris(d, NS.prov + 'wasDerivedFrom'),
+    derivedFrom: iris(d, NS.prov + 'wasDerivedFrom'), ...tagsOf(d),
     services: iris(d, NS.dcat + 'accessService').map(s => ({
       iri: s, title: lit(s, NS.dct + 'title'),
       endpointURL: iri(s, NS.dcat + 'endpointURL'),
       endpointDescription: iri(s, NS.dcat + 'endpointDescription'),
-      conformsTo: iri(s, NS.dct + 'conformsTo'),
+      conformsTo: iri(s, NS.dct + 'conformsTo'), ...tagsOf(s),
     })),
   });
 }
@@ -272,7 +276,7 @@ function buildLiveCatalog({ ref, file, title, liveRoot: root }) {
     if (services.length) datasets.push({
       iri: c + '#services', id: localName(c) + '-services', group,
       title: `${group} — data services`, version: 'services',
-      description: lit(c, NS.dct + 'description'), derivedFrom: [],
+      description: lit(c, NS.dct + 'description'), derivedFrom: [], keywords: [], themes: [],
       distributions: services.map(serviceAsDistribution),
     });
   }
@@ -294,9 +298,10 @@ function serviceAsDistribution(s) {
   const d = {
     iri: s, id: localName(s), title: lit(s, NS.dct + 'title'), description: lit(s, NS.dct + 'description'),
     mediaType: null, format: null, accessURL: iri(s, NS.dcat + 'endpointURL') || iri(s, NS.dcat + 'landingPage'),
-    downloadURL: null, license: iri(s, NS.dct + 'license'), identifier: null, derivedFrom: [],
+    downloadURL: null, license: iri(s, NS.dct + 'license'), identifier: null, derivedFrom: [], keywords: [], themes: [],
     services: [{ iri: s, title: lit(s, NS.dct + 'title'), endpointURL: iri(s, NS.dcat + 'endpointURL'),
-                 endpointDescription: iri(s, NS.dcat + 'endpointDescription'), conformsTo: iri(s, NS.dct + 'conformsTo') }],
+                 endpointDescription: iri(s, NS.dcat + 'endpointDescription'), conformsTo: iri(s, NS.dct + 'conformsTo'),
+                 ...tagsOf(s) }],
   };
   return withInferredType(d);
 }
@@ -522,12 +527,22 @@ function showSearch(params) {
   const q = (params.get('q') || '').trim();
   const m = params.get('m') || '';
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = allDistributions().filter(({ c, ds, d }) => {
-    if (m && localName(d.type) !== m) return false;
-    const hay = [c.title, ds.title, ds.version, d.title, d.description, d.typeLabel, d.mediaType, d.format,
-                 d.accessURL, ...d.services.map(s => (s.title || '') + ' ' + (s.endpointURL || ''))].join(' ').toLowerCase();
-    return terms.every(t => hay.includes(t));
-  });
+  const hits = [];
+  for (const { c, ds, d } of allDistributions()) {
+    if (m && localName(d.type) !== m) continue;
+    // Keywords and themes count too: of the dataset, the distribution and each access service.
+    const own = [c.title, ds.title, ds.version, d.title, d.description, d.typeLabel, d.mediaType, d.format,
+                 d.accessURL, ...ds.keywords, ...ds.themes, ...d.keywords, ...d.themes].join(' ').toLowerCase();
+    const hays = d.services.map(s => [s.title, s.endpointURL, ...s.keywords, ...s.themes].join(' ').toLowerCase());
+    if (!terms.every(t => own.includes(t) || hays.some(h => h.includes(t)))) continue;
+    // A distribution with several services (e.g. one per query) shows only the services that match,
+    // so a search tells them apart: first those that match on their own, then those that match together
+    // with the dataset and distribution; if none does, the words are spread over them: show all.
+    const alone = d.services.filter((s, i) => terms.every(t => hays[i].includes(t)));
+    const fits = d.services.filter((s, i) => terms.every(t => own.includes(t) || hays[i].includes(t)));
+    const shown = (alone.length ? alone : fits.length ? fits : d.services).map(s => ({ ...s, matched: matchedTags(s, terms) }));
+    hits.push({ c, ds, d: { ...d, services: shown, matched: matchedTags(d, terms).concat(matchedTags(ds, terms)) } });
+  }
   const methods = methodsInUse();
   const label = m ? (methods.find(x => localName(x.type) === m) || {}).label || m : '';
 
@@ -684,7 +699,7 @@ function showDataset(key, id) {
   const methods = [...new Map(dists.filter(d => d.type).map(d => [d.type, d.typeLabel])).entries()];
   let html = crumbs([{ label: shortTitle(c.title) || key, href: hrefFor(key) }, { label: ds.version || ds.id }]) +
     `<div class="page-head"><div class="eyebrow">Dataset · ${esc(ds.version || ds.id)}</div>
-     <h1>${esc(ds.title || ds.id)}</h1><p>${esc(ds.description || '')}</p>
+     <h1>${esc(ds.title || ds.id)}</h1><p>${esc(ds.description || '')}</p>${tagLine(ds)}
      ${meta.length ? `<div class="meta">${meta.map(x => `<span>${x}</span>`).join('')}</div>` : ''}</div>
     <div class="tabs" id="filters" role="tablist"><button class="on" data-m="">All<span class="n">${dists.length}</span></button>` +
     methods.map(([t, l]) => `<button data-m="${esc(t)}">${esc(l)}<span class="n">${dists.filter(d => d.type === t).length}</span></button>`).join('') +
@@ -709,6 +724,23 @@ function derivedLinks(list) {
   });
 }
 
+// Keywords and themes that contain one of the search terms: what made a record a hit.
+function matchedTags(x, terms) {
+  const hit = v => terms.some(t => v.toLowerCase().includes(t));
+  return [...x.keywords.filter(hit).map(k => ({ text: k })), ...x.themes.filter(hit).map(t => ({ text: localName(t), href: t }))];
+}
+
+// A record's keywords and themes in one line: in search results the ones that matched, otherwise the
+// first few. A record can list thousands (e.g. every entity a query service answers for).
+const TAGS_SHOWN = 8;
+function tagLine(x) {
+  const list = x.matched || [...x.keywords.map(k => ({ text: k })), ...x.themes.map(t => ({ text: localName(t), href: t }))];
+  if (!list.length) return '';
+  const more = list.length - TAGS_SHOWN;
+  const items = list.slice(0, TAGS_SHOWN).map(t => t.href && safeUrl(t.href) ? link(t.href, t.text) : esc(t.text)).join(' · ');
+  return `<div class="tags">${x.matched ? 'Matches' : 'Keywords'}: ${items}${more > 0 ? ` and ${more.toLocaleString('en')} more` : ''}</div>`;
+}
+
 // One distribution as a list row. `ctx` (search results) adds where it lives.
 function distRow(d, ctx) {
   const how = (d.description || '').replace(/^How to get it:\s*/i, '');
@@ -720,8 +752,9 @@ function distRow(d, ctx) {
                        `<a href="${hrefFor(ctx.c.key, ctx.ds.id)}">${esc(ctx.ds.title)}</a>`] : [];
   const services = d.services.map(s => s.endpointURL
     ? `<div class="endpoint mono"><div class="ep-title">${esc(s.title || 'Service')}</div>${esc(s.endpointURL)}
-        <div class="ep-links">${[link(s.endpointDescription, 'Docs ↗'), link(s.conformsTo, 'Protocol ↗')].filter(Boolean).join('')}</div></div>`
-    : `<div class="endpoint mono">${esc(localName(s.iri))}</div>`).join('');
+        <div class="ep-links">${[link(s.endpointDescription, 'Docs ↗'), link(s.conformsTo, 'Protocol ↗')].filter(Boolean).join('')}</div>
+        ${tagLine(s)}</div>`
+    : `<div class="endpoint mono">${esc(localName(s.iri))}${tagLine(s)}</div>`).join('');
   return `<div class="row">
     <div class="row-side"><span class="label" style="display:flex;gap:6px;align-items:center">
       <span style="width:14px;height:14px;display:inline-flex">${icon(d.type)}</span>${esc(d.typeLabel || 'Distribution')}</span>
@@ -729,6 +762,7 @@ function distRow(d, ctx) {
       ${fmt ? `<span class="fmt mono">${esc(fmt)}</span>` : ''}</div>
     <div><div class="row-title">${title}</div>
       ${how ? `<div class="row-desc">${esc(how)}</div>` : ''}
+      ${tagLine(d)}
       ${services}
       ${(where.length || links.length || d.derivedFrom.length) ? `<div class="row-meta">${[...where, ...derivedLinks(d.derivedFrom), ...links].map(x => `<span>${x}</span>`).join('')}</div>` : ''}
     </div></div>`;

@@ -137,6 +137,7 @@ h2 { font-size: 24px; }
             padding: 8px 12px; font-size: 12.5px; overflow-wrap: anywhere; }
 .endpoint .ep-title { font: 600 13px var(--sans); color: var(--sub); }
 .endpoint .ep-links { display: flex; gap: 14px; margin-top: 4px; font: 600 13px var(--sans); }
+.tags { font: 13px var(--sans); color: var(--sub); margin-top: 6px; overflow-wrap: anywhere; }
 
 /* ── Tabs ── */
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 18px 0 14px; }
